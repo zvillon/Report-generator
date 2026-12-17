@@ -1,0 +1,60 @@
+services:
+
+  database:
+    image: postgres:16
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${DATABASE_NAME}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${DATABASE_NAME}"]
+      interval: 10s
+      timeout: 15s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: ./report-generator-api
+    ports:
+      - "${API_PORT}:8080"
+    environment:
+      - API_PORT=${API_PORT}
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${DATABASE_NAME}
+    depends_on:
+      database:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./report-generator-api/src
+          target: /app/src
+          ignore:
+            - node_modules/
+        - action: rebuild
+          path: ./report-generator-api/package.json
+
+  web:
+    build: ./report-generator-web
+    ports:
+      - "${NEXT_PUBLIC_CLIENT_PORT}:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}"
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./report-generator-web/src
+          target: /app/src
+          ignore:
+            - node_modules/
+            - .next/
+        - action: rebuild
+          path: ./report-generator-web/package.json
+
+volumes:
+  postgres_data:
