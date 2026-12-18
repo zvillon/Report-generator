@@ -20,7 +20,7 @@ services:
   api:
     build: ./report-generator-api
     ports:
-      - "${API_PORT}:8080"
+      - "${API_PORT}:3000"
     environment:
       - API_PORT=${API_PORT}
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${DATABASE_NAME}
@@ -38,11 +38,12 @@ services:
           path: ./report-generator-api/package.json
 
   web:
-    build: ./report-generator-web
+    build:
+      context: ./report-generator-web
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
     ports:
-      - "${NEXT_PUBLIC_CLIENT_PORT}:3000"
-    environment:
-      - NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL}"
+      - "${NEXT_PUBLIC_CLIENT_PORT}:8080"
     depends_on:
       - api
     develop:
