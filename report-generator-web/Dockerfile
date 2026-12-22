@@ -1,23 +1,13 @@
-FROM cgr.dev/chainguard/node:latest-dev AS deps
-
+FROM cgr.dev/chainguard/node:latest-dev
+ENV NODE_ENV=development \
+    NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-
 RUN npm ci
-
-FROM deps AS build
-
-ARG NEXT_PUBLIC_API_URL=http://localhost:3000
-
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 
 COPY . .
 
-RUN npm run build
-
-FROM cgr.dev/chainguard/nginx:latest AS runtime
-
-COPY --from=build /app/out /usr/share/nginx/html
-
-EXPOSE 8080
+EXPOSE 3000
+ENTRYPOINT ["/bin/sh", "-c"]
+CMD ["npm run dev -- --hostname 0.0.0.0 --port 3000"]

@@ -38,12 +38,11 @@ services:
           path: ./report-generator-api/package.json
 
   web:
-    build:
-      context: ./report-generator-web
-      args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+    build: ./report-generator-web
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
     ports:
-      - "${NEXT_PUBLIC_CLIENT_PORT}:8080"
+      - "${NEXT_PUBLIC_CLIENT_PORT}:3000"
     depends_on:
       - api
     develop:
